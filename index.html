@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日健身打卡</title>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:#0d1117;color:#e6edf3;min-height:100vh;padding:20px
+}
+.container{max-width:720px;margin:0 auto}
+
+/* 头部 */
+.header{text-align:center;padding:24px 20px 18px;background:linear-gradient(135deg,#161b22,#1c2333);border-radius:16px;margin-bottom:16px;border:1px solid #30363d}
+.header h1{font-size:24px;font-weight:700;background:linear-gradient(135deg,#58a6ff,#3fb950);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header .date{color:#8b949e;font-size:13px;margin-top:4px}
+
+/* 用户栏 */
+.user-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;text-align:left;padding:0 4px}
+.avatar{
+  width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:700;color:#fff;flex-shrink:0
+}
+.avatar.blue{background:linear-gradient(135deg,#58a6ff,#1f6feb)}
+.avatar.green{background:linear-gradient(135deg,#3fb950,#238636)}
+.avatar.pink{background:linear-gradient(135deg,#f778ba,#db61a2)}
+.avatar.orange{background:linear-gradient(135deg,#d29922,#bb8009)}
+.avatar.purple{background:linear-gradient(135deg,#a371f7,#8957e5)}
+.user-info{flex:1;min-width:0}
+.user-info .un{font-size:16px;font-weight:700;color:#e6edf3}
+.user-info .ub{display:flex;gap:10px;flex-wrap:wrap;margin-top:3px}
+.user-info .ub .tag{font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(88,166,255,.12);color:#58a6ff;border:1px solid rgba(88,166,255,.2)}
+.user-info .ub .tag.green{background:rgba(63,185,80,.12);color:#3fb950;border-color:rgba(63,185,80,.2)}
+.user-info .ub .tag.gold{background:rgba(187,128,9,.12);color:#d29922;border-color:rgba(187,128,9,.2)}
+.user-actions{display:flex;gap:4px;flex-shrink:0}
+.user-actions button{
+  width:32px;height:32px;border:1px solid #30363d;border-radius:8px;
+  background:transparent;color:#8b949e;cursor:pointer;font-size:14px;transition:all .2s
+}
+.user-actions button:hover{border-color:#58a6ff;color:#e6edf3}
+
+.streak{display:inline-flex;align-items:center;gap:6px;padding:6px 18px;background:rgba(187,128,9,.15);border:1px solid rgba(187,128,9,.3);border-radius:20px;font-size:14px;font-weight:600;color:#d29922;margin-top:8px}
+.streak .num{font-size:20px;color:#e3b341}
+.quote{font-size:13px;color:#8b949e;margin-top:10px;font-style:italic;padding:0 16px;line-height:1.5;min-height:20px}
+
+/* Tabs */
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{
+  flex:1;padding:12px;border:1px solid #30363d;border-radius:10px;
+  background:#161b22;color:#8b949e;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s
+}
+.tabs button:hover{border-color:#58a6ff;color:#e6edf3}
+.tabs button.on{background:rgba(88,166,255,.12);border-color:#58a6ff;color:#58a6ff}
+.page{display:none}
+.page.on{display:block}
+
+/* 打卡表 */
+.exercise-list{display:flex;flex-direction:column;gap:10px}
+.exercise-item{
+  background:#161b22;border:1px solid #30363d;border-radius:12px;padding:14px 16px;
+  display:flex;align-items:center;gap:12px;transition:all .2s
+}
+.exercise-item:hover{border-color:#484f58}
+.exercise-item .icon{font-size:22px;width:36px;text-align:center;flex-shrink:0}
+.exercise-item .info{flex:1;min-width:0}
+.exercise-item .info .name{font-size:15px;font-weight:600;color:#e6edf3}
+.exercise-item .info .target{font-size:11px;color:#8b949e;margin-top:2px}
+.exercise-item .ctrl{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.exercise-item .ctrl input{
+  width:68px;padding:6px 8px;border:1px solid #30363d;border-radius:6px;
+  background:#0d1117;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;outline:none;transition:border .2s
+}
+.exercise-item .ctrl input:focus{border-color:#58a6ff}
+.exercise-item .ctrl .unit{color:#8b949e;font-size:12px;min-width:16px}
+.exercise-item .ctrl .status{font-size:18px;width:24px;text-align:center}
+.tip-icon{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:24px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#58a6ff,#1f6feb);border:1px solid rgba(88,166,255,.4);border-radius:5px;margin-left:8px;transition:all .2s;vertical-align:middle;font-style:normal;line-height:1;letter-spacing:1px;box-shadow:0 2px 6px rgba(88,166,255,.25)}
+.tip-icon:hover{background:linear-gradient(135deg,#79c0ff,#58a6ff);transform:scale(1.1);box-shadow:0 3px 10px rgba(88,166,255,.4)}
+.tip-icon:hover{background:rgba(88,166,255,.25);color:#79c0ff;transform:scale(1.15)}
+.tip-box{display:none;margin-top:10px;padding:12px 14px;background:#1c2333;border:1px solid #30363d;border-left:3px solid #58a6ff;border-radius:8px;font-size:12px;line-height:1.8;animation:fadeIn .2s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.tip-box.show{display:block}
+.tip-box .tip-c{margin-bottom:8px;color:#e6edf3}
+.tip-box .tip-c:last-child{margin-bottom:0}
+.tip-box .tip-c strong{display:block;font-size:11px;margin-bottom:2px;letter-spacing:1px}
+.tip-box .tip-c:first-child strong{color:#d29922}
+.tip-box .tip-c:last-child strong{color:#3fb950}
+.exercise-item.done{border-color:rgba(63,185,80,.3);background:rgba(63,185,80,.06)}
+.exercise-item.done .ctrl .status{color:#3fb950}
+.progress-bar{height:3px;background:#21262d;border-radius:2px;margin-top:8px;overflow:hidden}
+.progress-bar .fill{height:100%;border-radius:2px;transition:width .4s;background:linear-gradient(90deg,#3fb950,#58a6ff)}
+
+.save-bar{display:flex;gap:10px;margin-top:16px}
+.save-bar button{flex:1;padding:13px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-save{background:linear-gradient(135deg,#238636,#2ea043);color:#fff}
+.btn-save:hover{filter:brightness(1.15)}
+.btn-save:active{transform:scale(.98)}
+.btn-reset{background:#21262d;color:#8b949e;border:1px solid #30363d!important}
+.btn-reset:hover{background:#30363d;color:#e6edf3}
+
+.daily-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.daily-summary .stat{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;text-align:center}
+.daily-summary .stat .val{font-size:22px;font-weight:700;color:#58a6ff}
+.daily-summary .stat .lbl{font-size:11px;color:#8b949e;margin-top:4px}
+.daily-summary .stat.green .val{color:#3fb950}
+.daily-summary .stat.orange .val{color:#d29922}
+
+/* 统计 */
+.stat-period{display:flex;gap:6px;margin-bottom:16px}
+.stat-period button{flex:1;padding:8px;border:1px solid #30363d;border-radius:7px;background:#161b22;color:#8b949e;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.stat-period button:hover{border-color:#58a6ff;color:#e6edf3}
+.stat-period button.on{background:rgba(88,166,255,.12);border-color:#58a6ff;color:#58a6ff}
+.stat-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-align:center}
+.stat-card .num{font-size:28px;font-weight:700;color:#58a6ff}
+.stat-card .lbl{font-size:11px;color:#8b949e;margin-top:4px}
+.stat-card.gold .num{color:#d29922}
+.stat-card.green .num{color:#3fb950}
+.stat-card.pink .num{color:#f778ba}
+
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.cal-day{aspect-ratio:1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:600;background:#161b22;border:1px solid #21262d;color:#8b949e;min-height:38px}
+.cal-day .d{font-size:13px;font-weight:600}
+.cal-day .m{font-size:8px;opacity:.6;margin-top:1px}
+.cal-day.today{border-color:#58a6ff}
+.cal-day.l0{background:rgba(48,54,61,.5)}
+.cal-day.l1{background:rgba(63,185,80,.15);border-color:rgba(63,185,80,.2);color:#7ee787}
+.cal-day.l2{background:rgba(63,185,80,.3);border-color:rgba(63,185,80,.35);color:#7ee787}
+.cal-day.l3{background:rgba(63,185,80,.5);border-color:rgba(63,185,80,.55);color:#fff}
+.cal-day.l4{background:rgba(63,185,80,.75);border-color:rgba(63,185,80,.8);color:#fff}
+.cal-label{font-size:11px;color:#8b949e;text-align:center;padding:4px 0}
+.weekday-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.weekday-labels span{text-align:center;font-size:10px;color:#484f58;padding:2px}
+
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 0;margin-top:8px}
+.chart-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart-bar .col{width:100%;border-radius:4px 4px 0 0;transition:height .5s;background:linear-gradient(180deg,#58a6ff,#1f6feb);min-height:4px}
+.chart-bar .col.green{background:linear-gradient(180deg,#3fb950,#238636)}
+.chart-bar .lbl{font-size:9px;color:#8b949e;white-space:nowrap}
+
+.rank-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rank-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#161b22;border:1px solid #30363d;border-radius:8px}
+.rank-item .pos{width:20px;text-align:center;font-weight:700;font-size:13px;color:#8b949e;flex-shrink:0}
+.rank-item .pos.gold{color:#d29922}
+.rank-item .name{flex:1;font-size:13px;color:#e6edf3}
+.rank-item .val{font-size:13px;font-weight:600;color:#58a6ff}
+
+.year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.year-month{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px;text-align:center}
+.year-month .mn{font-size:13px;font-weight:600;color:#8b949e;margin-bottom:6px}
+.year-month .mv{font-size:20px;font-weight:700;color:#58a6ff}
+.year-month .ml{font-size:10px;color:#8b949e;margin-top:2px}
+
+.range-label{color:#8b949e;font-size:12px;text-align:center;margin-bottom:12px}
+.range-label strong{color:#e6edf3}
+.export-bar{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.export-bar button{
+  padding:8px 20px;border:1px solid #30363d;border-radius:8px;
+  background:#161b22;color:#8b949e;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s
+}
+.export-bar button:hover{border-color:#58a6ff;color:#e6edf3;background:rgba(88,166,255,.08)}
+.export-bar button.primary{background:rgba(35,134,54,.15);border-color:rgba(35,134,54,.3);color:#3fb950}
+.export-bar button.primary:hover{background:rgba(35,134,54,.25);border-color:rgba(35,134,54,.5)}
+
+/* Toast */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:10px;font-size:14px;font-weight:600;z-index:999;background:#238636;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transition:all .3s;pointer-events:none}
+.toast.on{opacity:1}
+.toast.err{background:#da3633}
+
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7);animation:fadeIn .2s}
+.modal-box{background:#161b22;border:1px solid #30363d;border-radius:16px;padding:28px;max-width:420px;width:92%;max-height:90vh;overflow-y:auto}
+.modal-box h2{font-size:20px;font-weight:700;margin-bottom:4px;color:#e6edf3}
+.modal-box .sub{color:#8b949e;font-size:13px;margin-bottom:20px}
+.modal-box label{display:block;color:#8b949e;font-size:12px;margin-bottom:4px;margin-top:14px}
+.modal-box label:first-of-type{margin-top:0}
+.modal-box input, .modal-box select{
+  width:100%;padding:10px 12px;border:1px solid #30363d;border-radius:8px;
+  background:#0d1117;color:#e6edf3;font-size:14px;outline:none;transition:border .2s
+}
+.modal-box input:focus, .modal-box select:focus{border-color:#58a6ff}
+.modal-box .row2{display:flex;gap:10px}
+.modal-box .row2 > div{flex:1}
+.modal-box .row2 input{width:100%}
+.modal-actions{display:flex;gap:10px;margin-top:22px}
+.modal-actions button{flex:1;padding:11px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.modal-actions .primary{background:#238636;color:#fff}
+.modal-actions .primary:hover{filter:brightness(1.15)}
+.modal-actions .secondary{background:#21262d;color:#8b949e;border:1px solid #30363d}
+.modal-actions .secondary:hover{background:#30363d;color:#e6edf3}
+
+/* 用户提示横幅 */
+.login-prompt{text-align:center;padding:8px 16px;background:rgba(88,166,255,.08);border:1px dashed rgba(88,166,255,.25);border-radius:10px;margin-bottom:16px;font-size:13px;color:#8b949e}
+.login-prompt a{color:#58a6ff;cursor:pointer;text-decoration:underline}
+.login-prompt a:hover{color:#79c0ff}
+
+/* 切换用户下拉 */
+.switch-user-btn{position:relative}
+.switch-user-btn .dropdown{display:none;position:absolute;right:0;top:100%;margin-top:4px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:4px;z-index:100;min-width:120px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.switch-user-btn .dropdown.show{display:block}
+.switch-user-btn .dropdown button{display:block;width:100%;padding:8px 12px;border:none;border-radius:6px;background:transparent;color:#e6edf3;font-size:13px;text-align:left;cursor:pointer}
+.switch-user-btn .dropdown button:hover{background:#21262d}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+@media(max-width:500px){
+  body{padding:12px}
+  .header{padding:18px 14px}
+  .exercise-item{padding:12px;flex-wrap:wrap;gap:8px}
+  .exercise-item .ctrl input{width:56px}
+  .stat-overview{grid-template-columns:repeat(2,1fr)}
+  .year-grid{grid-template-columns:repeat(2,1fr)}
+  .modal-box{padding:20px}
+  .daily-summary{grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat-period{gap:4px}
+  .stat-period button{font-size:11px;padding:7px 4px}
+  .cal-day{min-height:32px;font-size:9px}
+  .cal-day .d{font-size:11px}
+  .chart{height:100px;gap:4px}
+}
+@media(max-width:400px){
+  body{padding:8px}
+  .header{padding:14px 10px}
+  .header h1{font-size:20px}
+  .exercise-item{padding:10px;gap:6px}
+  .exercise-item .info .name{font-size:13px}
+  .exercise-item .icon{font-size:18px;width:28px}
+  .exercise-item .ctrl input{width:48px;font-size:12px;padding:4px}
+  .exercise-item .ctrl .unit{font-size:10px;min-width:12px}
+  .exercise-item .ctrl .status{font-size:16px;width:20px}
+  .tabs button{font-size:12px;padding:10px}
+  .daily-summary .stat{padding:10px}
+  .daily-summary .stat .val{font-size:18px}
+  .daily-summary .stat .lbl{font-size:10px}
+  .save-bar{gap:6px}
+  .save-bar button{font-size:13px;padding:11px}
+  .stat-card{padding:12px}
+  .stat-card .num{font-size:22px}
+  .cal-day{min-height:28px;font-size:8px}
+  .cal-day .d{font-size:10px}
+  .cal-day .m{font-size:7px}
+  .chart{height:80px}
+  .chart-bar .lbl{font-size:7px}
+  .year-month{padding:8px}
+  .year-month .mv{font-size:16px}
+  .rank-item{padding:8px 10px;gap:6px}
+  .rank-item .name{font-size:12px}
+  .export-bar{flex-wrap:wrap}
+  .export-bar button{font-size:11px;padding:6px 14px}
+  .user-bar{gap:8px}
+  .avatar{width:36px;height:36px;font-size:15px}
+  .user-info .un{font-size:14px}
+  .user-info .ub{gap:6px}
+  .user-info .ub .tag{font-size:10px;padding:1px 6px}
+  .streak{font-size:12px;padding:4px 12px}
+  .streak .num{font-size:16px}
+  .quote{font-size:12px;padding:0 8px}
+  .modal-box{padding:16px}
+  .modal-box h2{font-size:17px}
+  .weekly-labels span{font-size:9px}
+  .tip-box{font-size:11px;padding:10px}
+  .tip-icon{min-width:28px;height:20px;font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 头部 -->
+  <div class="header">
+    <div class="user-bar" id="user-bar"></div>
+    <h1>每日健身打卡</h1>
+    <div class="date" id="today-display"></div>
+    <div class="streak" id="streak-bar" style="display:none">&#x1f525; 连续打卡 <span class="num" id="streak-num">0</span> 天</div>
+    <div class="quote" id="daily-quote"></div>
+  </div>
+
+  <!-- 未登录提示 -->
+  <div class="login-prompt" id="login-prompt">
+    &#x1f464; 请 <a onclick="showLoginModal()">设置用户信息</a> 以开启完整打卡体验
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="on" onclick="switchMainTab('check',this)">今日打卡</button>
+    <button onclick="switchMainTab('stats',this)">数据统计</button>
+  </div>
+
+  <!-- ====== 今日打卡 ====== -->
+  <div id="page-check" class="page on">
+    <div class="daily-summary" id="daily-summary"></div>
+    <div class="exercise-list" id="exercise-list"></div>
+    <div class="save-bar">
+      <button class="btn-save" onclick="saveCheckin()">&#10003; 保存今日打卡</button>
+      <button class="btn-reset" onclick="resetToday()">重置</button>
+    </div>
+  </div>
+
+  <!-- ====== 数据统计 ====== -->
+  <div id="page-stats" class="page">
+    <div class="stat-period">
+      <button class="on" onclick="switchPeriod('week',this)">本周</button>
+      <button onclick="switchPeriod('month',this)">本月</button>
+      <button onclick="switchPeriod('quarter',this)">本季</button>
+      <button onclick="switchPeriod('year',this)">本年</button>
+    </div>
+    <div class="range-label" id="range-label"></div>
+    <div class="export-bar">
+      <button class="primary" onclick="exportPDF()">&#x1f4c4; 导出PDF报告</button>
+    </div>
+    <div class="stat-overview" id="stat-overview"></div>
+    <div id="stat-chart-area"></div>
+    <div style="margin-top:16px">
+      <div style="font-size:13px;color:#8b949e;margin-bottom:8px;font-weight:600">&#x1f3c6; 项目排行</div>
+      <div class="rank-list" id="rank-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ===== 配置 =====
+var EXERCISES = [
+  {id:'run',   icon:'&#x1f3c3;', name:'跑步',       target:30, unit:'分钟', cat:'cardio',
+   tip:'① 跑前必须热身：踝关节环绕、开合跳、高抬腿各30秒，让身体预热。\n② 跑后必须拉伸：重点拉伸大腿前侧、小腿后侧和髋部，每个动作保持20秒以上，减少肌肉酸痛。\n③ 落地技巧：前脚掌或全脚掌着地，避免后脚跟重重砸地，减小膝盖冲击。\n④ 呼吸节奏：三步一吸两步一呼，或者两步一吸一步一呼，找到自己的节奏。\n⑤ 跑姿自查：身体微微前倾（5°左右），不要弯腰或后仰。摆臂前后摆动，不要左右横摆。\n⑥ 场地选择：首选塑胶跑道 > 跑步机 > 土路 > 柏油路，尽量避开水泥路。\n⑦ 频率建议：跑一休一或跑二休一，给身体恢复时间。新手从20分钟开始，每周增加10%。\n⑧ 装备：穿专业跑鞋，尺码比平时大半码。跑步袜选速干材质，避免棉袜磨脚。',
+   guide:'【标准跑姿】\n头部：目视前方15-20米处，不要低头看脚或仰头看天\n肩部：放松下沉，不要耸肩\n手臂：大小臂呈90°，前后摆臂（不是左右摆），手不要越过身体中线\n躯干：核心微收，保持稳定不左右晃动\n髋部：保持前送，不要坐着跑\n膝盖：提膝送髋，步幅不要过大\n落脚：前脚掌或全脚掌着地，着地点在身体重心正下方\n\n【呼吸法】\n慢跑：鼻吸口呼，三步一吸两步一呼\n快跑：口鼻同时呼吸，两步一吸一步一呼\n岔气处理：按住疼痛部位，深呼吸放慢节奏'},
+  {id:'jump',  icon:'&#x1faa9;', name:'跳绳',       target:500, unit:'次',   cat:'cardio',
+   tip:'① 绳子长度：单脚踩绳中间，手柄提到胸口高度即为合适长度。\n② 跳起高度：离地3-5cm足够让绳子通过，不要跳太高浪费体力。\n③ 落地缓冲：膝盖微屈，前脚掌先着地，不要全脚掌"砸地"。\n④ 场地：塑胶地面或瑜伽垫上跳最好，水泥地太硬伤膝盖。\n⑤ 鞋子：穿有减震的运动鞋，不要赤脚或穿帆布鞋。\n⑥ 手腕发力：大臂夹紧身体两侧，只靠手腕转动摇绳，不是整个手臂画圈。\n⑦ 呼吸：保持均匀呼吸，不要憋气。跳50-100次可以短暂休息10秒。\n⑧ 进阶：从双脚跳开始，熟练后可尝试交替脚跳、高抬腿跳、双摇等。\n⑨ 拉伸：跳完后拉伸小腿（弓步推墙）和大腿前侧。\n⑩ 禁忌：饭后1小时内不要跳绳，膝盖疼痛时停止。',
+   guide:'【标准跳绳姿势】\n站姿：身体直立，目视前方，不要低头或弓腰\n大臂：夹紧身体两侧，新手可以在腋下夹一张纸巾\n小臂：自然放松，只用手腕摇绳\n掌心：朝前上方，想象在拧水龙头\n起跳：双脚并拢，脚掌发力轻轻弹起\n着地：前脚掌轻触地面，膝盖微屈缓冲\n\n【常见错误纠正】\n❌ 手臂画大圈 → 夹紧大臂，靠手腕摇绳\n❌ 跳得过高 → 离地3cm足够，能过绳即可\n❌ 落地太重 → 想象踩在鸡蛋上不踩碎\n❌ 低头弯腰 → 盯前方固定点保持头部稳定\n\n【训练计划建议】\n新手：跳1分钟休息30秒，完成10组\n进阶：连续跳3分钟，休息1分钟，完成5组'},
+  {id:'pushup',icon:'&#x1f4aa;', name:'俯卧撑',     target:50,  unit:'次',   cat:'strength',
+   tip:'① 核心全程收紧：腹部和臀部夹紧，身体始终成一条直线，不要塌腰（腰塌了腰会酸）或撅屁股。\n② 手的位置：手掌在肩膀正下方略宽于肩，指尖朝前。手指用力抓地分散腕部压力。\n③ 下落深度：胸距离地面一拳左右（约5cm），大臂与身体呈45°，不要打开成90°伤肩膀。\n④ 呼吸：下落时吸气，推起时呼气。在最低点不要停顿，借弹性推起。\n⑤ 脖子：目视前下方30cm处，保持颈椎中立，不要仰头或低头。\n⑥ 手腕保护：手腕不适时可以用哑铃做支撑（握拳俯卧撑）或用俯卧撑支架。\n⑦ 退阶：做不了标准俯卧撑，先从跪姿俯卧撑开始（膝盖着地，其他姿势一致）。\n⑧ 进阶：标准没问题后试试宽距（练胸）、窄距（练肱三头肌）、上斜/下斜。\n⑨ 分组：每组8-15个，组间休息45-60秒。不要做到力竭最后一组的最后一个即可。\n⑩ 拉伸：做完后拉伸胸大肌（手扶门框）和肱三头肌（手臂过头弯屈）。',
+   guide:'【标准俯卧撑姿势】\n起始位：手掌在肩正下方，手臂伸直但不锁死肘关节\n身体：从头到脚跟成一条绝对的直线，核心和臀部夹紧\n肩胛：推起时肩胛骨打开（推远地面），下落时肩胛骨收紧\n肘部：与身体呈45°夹角（从上方看像箭头）\n\n【动作节奏】\n下落：2-3秒控制下落，感受胸肌拉伸\n底部：胸距地面一拳，肘部略高于背部\n推起：爆发力推起，1-2秒回到起始位\n\n【呼吸配合】\n下落 → 吸气\n推起 → 呼气（在发力阶段吐气）\n最底部不要憋气\n\n【常见错误纠正】\n❌ 塌腰 → 收紧腹部和臀部，找"肚子被人打一拳"的感觉\n❌ 耸肩 → 肩胛下沉后收，不要缩着脖子做\n❌ 只做半程 → 下落不到底效果减半，宁可减少数量保质量\n❌ 身体不对称 → 面对镜子做，或录像自查'},
+  {id:'situp', icon:'&#x1f938;', name:'仰卧起坐',   target:50,  unit:'次',   cat:'strength',
+   tip:'① 不要抱头：手放在胸口或耳朵两侧，不要交叉抱在脑后。拉脖子是新手最常犯的错误，可能伤颈椎。\n② 发力方式：用腹肌带动上半身上卷，不是用腰甩或者脖子甩。想象胸口卷向天花板。\n③ 呼吸：起来时吐气（在最高点全部吐完），下放时吸气。配合呼吸能更好感受腹肌发力。\n④ 幅度：起来到肩胛骨离开地面即可（约30°），不用完全坐起。下放时肩胛骨轻触地面即可。\n⑤ 腰部：腰部始终贴地，如果腰痛说明用腰在代偿，可以把手垫在腰下找感觉。\n⑥ 速度：慢下快起——起来1-2秒，下放2-3秒控制。不要靠惯性快速"弹"起来。\n⑦ 退阶：如果做不了标准仰卧起坐，试试卷腹（幅度更小、下背部不离地）。\n⑧ 替代动作：悬垂举腿、俄罗斯转体、平板支撑交替抬腿都是很好的腹肌训练。\n⑨ 核心不止腹肌：配合平板支撑、鸟狗式等锻炼整个核心区（腹直肌、腹斜肌、下背）。\n⑩ 频率：腹肌耐力好可以每天练，但每次不超过10分钟，重质量不重数量。',
+   guide:'【标准仰卧起坐/卷腹姿势】\n仰卧：双膝弯屈90°，脚掌平放在地面上，与肩同宽\n腰部：紧贴地面，不要留空隙（可把手伸进腰下检查）\n手位：指尖轻触耳朵两侧，手肘打开与身体呈90°\n\n【动作过程】\n① 吸气准备，腹肌预收紧\n② 呼气，用腹肌把上背部卷离地面\n③ 在最高点停顿1秒，感受腹肌挤压\n④ 吸气控制下放，到肩胛骨触地即停\n\n【高级技巧】\n全程保持腹肌张力，不要完全放松躺平\n在最高点可以加一个"吐气+收缩"的脉冲\n\n【常见错误纠正】\n❌ 拉脖子 → 手不要抱头，下巴始终一拳距离\n❌ 甩起来 → 不要靠惯性，控制节奏\n❌ 腰离地过高 → 卷腹不是抬头抬腰\n❌ 腿发力 → 脚掌不要勾地板借力'},
+  {id:'squat', icon:'&#x1f9b5;', name:'深蹲',       target:80,  unit:'次',   cat:'strength',
+   tip:'① 膝盖方向：膝盖与脚尖方向一致（微微朝外15-30°），不要内扣！内扣是膝盖损伤头号元凶。\n② 重心位置：重心始终在脚掌中部偏后（足弓位置），如果感觉要往后倒可以在脚跟下垫个小片。\n③ 深度：大腿与地面平行即可（或略低于平行），不用蹲到底。下蹲时在大腿和地面平行的位置停顿一下。\n④ 腰背：腰背挺直，全程保持脊柱中立。不要弓背（"乌龟背"）或过度反弓。\n⑤ 先屈髋再屈膝：像身后有凳子要坐下去一样，先往后送髋再屈膝下蹲。\n⑥ 呼吸：下蹲时吸气（腹内压稳定脊柱），站起时呼气。大重量时可以瓦式呼吸。\n⑦ 热身：深蹲前做髋关节绕环、踝关节活动和自重深蹲15个热身。\n⑧ 膝盖不超过脚尖：身高腿长者可能超过一点是正常的，但不要刻意让膝盖前冲。\n⑨ 退阶：新手从自重深蹲开始，没问题后再加哑铃/壶铃负重。\n⑩ 常见错误自查：膝盖内扣、弯腰、重心前移、蹲不够深、站起时膝盖锁死。',
+   guide:'【标准深蹲姿势】\n站距：脚尖朝外15-30°，脚距与肩同宽或略宽\n杠位（负重时）：低杠位（肩胛骨上方）适合大多数人\n\n【动作过程】\n① 站定：深吸一口气，挺胸收腹，肩胛微收\n② 启动：先屈髋（向后送屁股），再屈膝下蹲\n③ 下蹲：想象屁股坐向身后的凳子，膝盖跟随脚尖方向\n④ 底部：大腿与地面平行，停顿半秒，保持全身张力\n⑤ 站起：脚跟蹬地发力，臀部向前送，回到起始位\n\n【发力要点】\n全程：脚跟蹬地，脚趾抓地保持稳定\n站起时：主动夹臀、送髋（在顶部夹紧臀部1秒）\n\n【常见错误纠正】\n❌ 膝盖内扣 → 用弹力带在膝上方，训练膝盖外推的发力感\n❌ 弓背（Butt Wink）→ 下到能力范围内即可，不要强求深度\n❌ 重心前移 → 脚跟离地说明重心偏前，想着"踩住脚跟"\n❌ 站起时膝盖锁死 → 到顶时膝盖微屈不要完全伸直'},
+  {id:'dumbell',icon:'&#x1f3cb;',name:'哑铃肩部',   target:60,  unit:'次',   cat:'strength',
+   tip:'① 重量选择：肩关节灵活度最高但稳定性最差，宁轻勿重。选择能做15次的重量。\n② 沉肩：起始时必须沉肩（肩胛骨下沉后收），整个过程中不要耸肩。耸肩会导致斜方肌代偿。\n③ 核心收紧：站立时核心收紧，不要后仰借力。如果后仰说明重量太重。\n④ 运动轨迹：推起时哑铃在头部正上方相遇（不要在前面碰），下落时手肘到90°。\n⑤ 小臂垂直：全程小臂始终垂直于地面，不要往前或往后倾斜。\n⑥ 手腕：手腕保持中立，不要过度后弯（折腕）。握紧哑铃保持稳定。\n⑦ 呼吸：推起时呼气，下落时吸气。在底部不要停顿太久保持张力。\n⑧ 热身：肩部训练前务必做肩关节热身——肩环绕、招财猫、弹力带肩外旋。\n⑨ 动作顺序：先做推举（复合动作），再做飞鸟/前平举（孤立动作），最后做后束。\n⑩ 疼痛警示：如果肩关节有刺痛，立即停止。肩峰撞击常见于哑铃下落过低或手肘打开过大。',
+   guide:'【标准哑铃肩推举】\n起始位：坐姿或站姿，哑铃在肩两侧，手肘90°，掌心朝前\n沉肩：肩胛下沉后收锁定，全程保持不要耸肩\n\n【动作过程】\n① 核心收紧，避免身体晃动\n② 呼气推起：哑铃向上画弧线，在头顶正上方相遇（不要碰撞）\n③ 顶部停顿：手臂不完全打直（微屈），顶峰收缩1秒\n④ 吸气下落：控制下落到手肘90°，哑铃回到肩两侧\n\n【其他肩部动作】\n侧平举（练中束）：手肘微屈，抬到与肩同高，腕比肘低\n前平举（练前束）：手心朝下，抬到与肩同高\n俯身飞鸟（练后束）：上身前倾，手肘微屈向后上方打开\n\n【常见错误纠正】\n❌ 耸肩 → 刻意沉肩，有人在旁边用指尖点着你的肩膀提醒\n❌ 身体后仰 → 减轻重量，收紧核心和臀部\n❌ 哑铃在前方碰 → 保持轨迹在头两侧\n❌ 下落太低 → 手肘90°即可，不要让手肘低于肩线太多'},
+  {id:'plank', icon:'&#x1f9d8;', name:'平板支撑',   target:120, unit:'秒',   cat:'core',
+   tip:'① 不要憋气：均匀呼吸是核心训练的关键。憋气会导致血压升高和提前力竭。尝试"嘶"吸"哈"呼。\n② 腰部感觉：如果腰酸说明核心没收紧、塌腰了，立刻调整——把骨盆后倾（像夹尾巴）。\n③ 全身绷紧：不光是肚子，臀部、大腿也要发力。想象有人要打你肚子一拳。\n④ 手肘位置：手肘在肩膀正下方，不要放太后（压力在肩）或太前。\n⑤ 目光：目视地面，不要抬头或转头，保持颈椎中立。\n⑥ 时间：追求质量不追求时间。能做2分钟的好的标准平板，比5分钟的塌腰平板效果好。\n⑦ 随时调整：如果感觉腰部开始酸，停下来调整姿势或直接结束这一组，不要硬撑。\n⑧ 呼吸法：尝试"嘶吸哈呼"——鼻子吸气2秒、嘴巴呼气2秒，保持节奏。\n⑨ 变式训练：侧平板（练腹斜肌）、平板抬腿、平板交替伸手（练稳定性）。\n⑩ 频率：每次做3-4组，每组间休息30-45秒。每天练不会过度训练核心。',
+   guide:'【标准平板支撑姿势】\n俯卧：手肘在肩膀正下方，小臂贴地，掌心朝上\n脚尖：双脚并拢或与髋同宽，脚尖踩地\n身体：从头到脚跟绝对直线（用手机横过来检查侧面）\n\n【关键发力点】\n腹部：用力收紧，像要被人打一拳（想象腹肌在缩短靠拢）\n臀部：夹紧，防止屁股撅太高或塌下去\n大腿：股四头肌发力，绷直膝盖\n肩胛：微微后收，不要圆肩\n\n【呼吸方法】\n鼻子吸（2秒）→ 嘴巴呼（2秒）\n呼气时有意识进一步收紧腹肌\n\n【常见错误纠正】\n❌ 塌腰（腰酸）→ 骨盆后倾，卷尾骨向下\n❌ 屁股太高（变海豚式）→ 降低臀部，收紧腹肌\n❌ 圆肩/耸肩 → 肩胛后收下沉\n❌ 头前伸 → 收下巴，目视地板\n\n【进阶路线】\n30秒 → 60秒 → 90秒 → 120秒 → 侧平板每侧60秒 → 平板抬腿'},
+  {id:'pullup',icon:'&#x1f985;', name:'引体向上',   target:20,  unit:'次',   cat:'strength',
+   tip:'① 握距：比肩略宽（中宽握），握太宽练背阔肌宽度但更难，握太窄更多练手臂。\n② 沉肩（最重要）：悬挂时先沉肩（肩胛下拉后收），再开始拉。不要耸肩状态下直接拉。\n③ 发力：想象把手肘往腰两侧拉，而不是把自己往上"提"。注意力放在背阔肌的收缩感。\n④ 不要过度借力：可以稍微摆动（借一点惯性），但不要像"鲤鱼打挺"一样大范围甩。\n⑤ 慢放：下放时控制3-4秒，不要自由落体。离心阶段（下放）对增肌非常有效。\n⑥ 呼吸：上拉时呼气，下放时吸气。在底部不要完全放松卸掉张力。\n⑦ 下巴过杠：每次都要拉到下巴明显超过杠，才算一个标准的引体向上。\n⑧ 退阶训练：做不了标准引体时，用弹力带辅助、离心引体、划船机或澳式引体。\n⑨ 握力不足：握不住杠时可以戴助力带或镁粉。日常练"悬垂"也能提升握力。\n⑩ 训练频率：引体向上需要神经适应，建议隔天练、每周3-4次，每次5-8组。',
+   guide:'【标准引体向上姿势】\n起始位：正握杠（掌心朝前），握距比肩略宽\n悬挂：手臂完全伸直，身体自然悬挂，肩胛放松\n沉肩：先启动肩胛（下拉后收），再开始上拉\n\n【动作过程】\n① 沉肩后收肩胛（启动背阔肌）\n② 呼气，手肘朝腰两侧拉，胸部向上迎向杠\n③ 拉到下巴超过杠，在顶部停顿1秒\n④ 吸气，控制下放3-4秒回到起始位\n⑤ 下放到底部但不完全卸力，保持肩胛张力开始下一次\n\n【发力感提示】\n不要想"把自己拉上去"\n要想"把手肘拉到腰两侧"\n这个思维转换对激活背阔肌非常关键\n\n【常见错误纠正】\n❌ 耸肩启动 → 沉肩后再拉\n❌ 甩腿借力 → 交叉双腿固定，核心收紧减少晃动\n❌ 下拉不够 → 下巴必须过杠才算完整\n❌ 下放太快 → 控制3-4秒，离心阶段增肌效果更好\n\n【退阶路线】\n澳式引体（杠在腰高，脚着地）→ 弹力带辅助 → 离心引体（跳上去慢放）→ 标准引体'}
+];
+
+var AVATAR_COLORS = ['blue','green','pink','orange','purple'];
+var STORE_KEY = 'fit-data';
+var TARGET_KEY = 'fit-targets';
+var USER_KEY = 'fit-user';
+var todayStr = dateStr(new Date());
+var records = {};
+var targets = {};
+var userData = null;
+
+// ===== 工具 =====
+function dateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function fmtDateCN(s){ var p=s.split('-'); return parseInt(p[0])+'年'+parseInt(p[1])+'月'+parseInt(p[2])+'日'; }
+function weekDayCN(d){ return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]; }
+
+function getWeekStart(d){ var day=d.getDay(); var diff=d.getDate()-day+(day===0?-6:1); return new Date(d.getFullYear(),d.getMonth(),diff); }
+function getWeekEnd(d){ var s=getWeekStart(d); return new Date(s.getFullYear(),s.getMonth(),s.getDate()+6); }
+function getMonthStart(d){ return new Date(d.getFullYear(),d.getMonth(),1); }
+function getMonthEnd(d){ return new Date(d.getFullYear(),d.getMonth()+1,0); }
+function getQuarter(d){ return Math.floor(d.getMonth()/3)+1; }
+function getQuarterStart(d){ var q=getQuarter(d); return new Date(d.getFullYear(),(q-1)*3,1); }
+function getQuarterEnd(d){ var q=getQuarter(d); return new Date(d.getFullYear(),q*3,0); }
+function getYearStart(d){ return new Date(d.getFullYear(),0,1); }
+function getYearEnd(d){ return new Date(d.getFullYear(),11,31); }
+
+function formatRange(s,e){
+  if(s.getFullYear()===e.getFullYear()&&s.getMonth()===e.getMonth()&&s.getDate()===e.getDate()) return fmtDateCN(dateStr(s));
+  if(s.getFullYear()===e.getFullYear()&&s.getMonth()===e.getMonth()) return fmtDateCN(dateStr(s)).slice(0,-3)+' — '+e.getDate()+'日';
+  if(s.getFullYear()===e.getFullYear()) return fmtDateCN(dateStr(s))+' — '+pad(e.getMonth()+1)+'月'+pad(e.getDate())+'日';
+  return fmtDateCN(dateStr(s))+' — '+fmtDateCN(dateStr(e));
+}
+
+// ===== 数据 =====
+function loadData(){
+  try{
+    var d=localStorage.getItem(STORE_KEY); if(d) records=JSON.parse(d);
+    var t=localStorage.getItem(TARGET_KEY); if(t) targets=JSON.parse(t);
+    var u=localStorage.getItem(USER_KEY); if(u) userData=JSON.parse(u);
+  }catch(e){}
+  if(!records[todayStr]) records[todayStr]={};
+}
+function saveData(){ try{localStorage.setItem(STORE_KEY,JSON.stringify(records));}catch(e){} }
+function saveTargets(){ try{localStorage.setItem(TARGET_KEY,JSON.stringify(targets));}catch(e){} }
+function saveUser(){ try{localStorage.setItem(USER_KEY,JSON.stringify(userData));}catch(e){} }
+
+function dayRec(s){ if(!records[s]) records[s]={}; return records[s]; }
+
+// ===== 用户系统 =====
+function initTargets(){
+  EXERCISES.forEach(function(e){ if(typeof targets[e.id]!=='number') targets[e.id]=e.target; });
+  saveTargets();
+}
+
+function renderUserBar(){
+  var bar=document.getElementById('user-bar');
+  var prompt=document.getElementById('login-prompt');
+  var streak=document.getElementById('streak-bar');
+
+  if(!userData||!userData.name){
+    bar.innerHTML='';
+    prompt.style.display='block';
+    streak.style.display='none';
+    return;
+  }
+
+  prompt.style.display='none';
+  streak.style.display='inline-flex';
+
+  var name=userData.name;
+  var initial=name.charAt(0).toUpperCase();
+  var colorIdx=0;
+  for(var i=0;i<name.length;i++){colorIdx=(colorIdx+name.charCodeAt(i))%AVATAR_COLORS.length;}
+  var color=AVATAR_COLORS[colorIdx];
+
+  var tags='';
+  if(userData.age) tags+='<span class="tag">'+userData.age+'岁</span>';
+  if(userData.weight&&userData.height){
+    var bmi=Math.round(userData.weight/((userData.height/100)*(userData.height/100))*10)/10;
+    var bmiCls='green';
+    if(bmi>=24) bmiCls='gold';
+    if(bmi>=28) bmiCls=''; // default blue
+    tags+='<span class="tag '+bmiCls+'">BMI '+bmi+'</span>';
+  }
+  if(userData.goal){
+    var glabel={lose:'减脂',gain:'增肌',keep:'保持健康'};
+    tags+='<span class="tag">'+glabel[userData.goal]+'</span>';
+  }
+
+  bar.innerHTML='<div class="avatar '+color+'">'+initial+'</div>'
+    +'<div class="user-info"><div class="un">'+name+'</div><div class="ub">'+tags+'</div></div>'
+    +'<div class="user-actions">'
+    +'<button onclick="showLoginModal()" title="编辑资料">&#x270f;</button>'
+    +'<button onclick="switchUser()" title="切换用户">&#x21c4;</button>'
+    +'</div>';
+}
+
+function showLoginModal(){
+  var name=(userData&&userData.name)||'';
+  var age=(userData&&userData.age)||'';
+  var height=(userData&&userData.height)||'';
+  var weight=(userData&&userData.weight)||'';
+  var goal=(userData&&userData.goal)||'keep';
+  var isNew=!userData||!userData.name;
+
+  var html='<div class="modal-overlay" onclick="if(event.target===this)closeModal()">'
+    +'<div class="modal-box" onclick="event.stopPropagation()">'
+    +'<h2>'+(isNew?'欢迎加入！':'编辑资料')+'</h2>'
+    +'<div class="sub">'+(isNew?'设置你的信息开始打卡':'更新你的个人资料')+'</div>'
+    +'<label>姓名 *</label>'
+    +'<input id="m-name" value="'+name.replace(/"/g,'&quot;')+'" placeholder="输入你的名字" maxlength="20">'
+    +'<div class="row2">'
+    +'<div><label>年龄</label><input id="m-age" type="number" min="1" max="150" value="'+age+'" placeholder="岁"></div>'
+    +'<div><label>身高</label><input id="m-height" type="number" min="50" max="250" value="'+height+'" placeholder="cm"></div>'
+    +'<div><label>体重</label><input id="m-weight" type="number" min="10" max="300" value="'+weight+'" placeholder="kg"></div>'
+    +'</div>'
+    +'<label>健身目标</label>'
+    +'<select id="m-goal">'
+    +'<option value="lose"'+(goal==='lose'?' selected':'')+'>减脂</option>'
+    +'<option value="gain"'+(goal==='gain'?' selected':'')+'>增肌</option>'
+    +'<option value="keep"'+(goal==='keep'?' selected':'')+'>保持健康</option>'
+    +'</select>'
+    +'<div class="modal-actions">'
+    +'<button class="primary" onclick="saveUserFromModal()">保存</button>'
+    +'<button class="secondary" onclick="closeModal()">取消</button>'
+    +'</div>'
+    +'</div></div>';
+
+  var div=document.createElement('div'); div.innerHTML=html; div.id='modal';
+  document.body.appendChild(div);
+  document.getElementById('m-name').focus();
+}
+
+function closeModal(){
+  var el=document.getElementById('modal');
+  if(el) el.remove();
+}
+
+function saveUserFromModal(){
+  var name=document.getElementById('m-name').value.trim();
+  if(!name){ showToast('请输入姓名',true); document.getElementById('m-name').focus(); return; }
+
+  if(!userData) userData={};
+  userData.name=name;
+  var age=parseInt(document.getElementById('m-age').value,10);
+  userData.age=(!isNaN(age)&&age>0)?age:null;
+  var h=parseInt(document.getElementById('m-height').value,10);
+  userData.height=(!isNaN(h)&&h>0)?h:null;
+  var w=parseInt(document.getElementById('m-weight').value,10);
+  userData.weight=(!isNaN(w)&&w>0)?w:null;
+  userData.goal=document.getElementById('m-goal').value;
+
+  // 首次保存记录注册日期
+  if(!userData.joined) userData.joined=todayStr;
+
+  saveUser();
+  closeModal();
+  renderUserBar();
+  renderCheckin();
+  showToast((userData.name?'资料已更新':'欢迎 '+name+'！'));
+}
+
+function switchUser(){
+  if(confirm('切换用户将清除当前用户记录？\n（健身打卡数据不受影响）')){
+    userData=null;
+    try{localStorage.removeItem(USER_KEY);}catch(e){}
+    renderUserBar();
+    renderCheckin();
+    showLoginModal();
+  }
+}
+
+// ===== 每日一语 =====
+var QUOTES = [
+  '自律不是约束，是你对自己许下的承诺。',
+  '今天流下的每一滴汗，都是明天看得到的改变。',
+  '不要等到准备好了再开始，开始就是最好的准备。',
+  '跑步时耳边只有风声，那是自由的声音。',
+  '昨天的你决定了今天，今天的你决定明天。',
+  '每一次力竭，都在重新定义你的极限。',
+  '健身不是惩罚身体，是感谢身体。',
+  '你放弃的每一天，都是对手在进步的一天。',
+  '疼痛是暂时的，放弃是永远的。',
+  '身体是唯一一个你付出多少就回报多少的东西。',
+  '别让明天的你，讨厌今天不努力的自己。',
+  '运动是最好的护肤品，也是最便宜的医美。',
+  '当你不想动的时候，恰恰是最需要动的时候。',
+  '坚持不是因为看到希望，而是因为坚持才会看到希望。',
+  '每一步都算数，每一滴都不白流。',
+  '肌肉是在撕裂后重建的，人也是。',
+  '今天不想跑，所以才去跑。',
+  '健身是唯一一件只要付出就一定会有回报的事。',
+  '你的身体可以做到，是你的大脑在骗你放弃。',
+  '把运动变成习惯，而不是任务。',
+  '流汗的人不会流泪，因为汗水已经替你排走了委屈。',
+  '二十岁的身体是父母给的，三十岁后的身体是自己给的。',
+  '所有的光鲜亮丽，背后都是日复一日的坚持。',
+  '自律即自由。',
+  '不用和别人比，比昨天的自己强就够了。',
+  '运动不会辜负你，就像时间不会等你。',
+  '每一次深蹲，都是为了跳得更高。',
+  '汗水是脂肪的眼泪。',
+  '跑步分泌的多巴胺，仅次于谈恋爱。',
+  '健身先健脑，坚持最重要。',
+  '你不是在减肥，你是在重塑生活。',
+  '别让借口成为你的人生主题。',
+  '运动让身体疲惫，却让精神充沛。',
+  '最难的永远是开始，最好的永远是现在。',
+  '你流过的汗会说话，在每一个被夸赞的瞬间。',
+  '所有的了不起，都源于每一次小小的坚持。',
+  '健身是为了遇见更好的自己，而不是为了取悦别人。',
+  '没有奇迹，只有累积。',
+  '你的身体是一座庙宇，请用汗水来供奉。',
+  '今天不想动，才更要动。',
+  '坚持健身的人，运气都不会太差。',
+  '每一个好身材背后，都有一个和自己死磕的灵魂。',
+  '汗水不会骗人，时间看得见。',
+  '健身是最公平的，付出多少就回报多少。',
+  '别让懒惰成为习惯，让自律成为本能。',
+  '运动的意义不是变瘦，是变强。',
+  '当你开始运动，你就已经赢了大多数人。',
+  '宁可累死在路上，也不闲死在家里。',
+  '健身是一种生活态度，不是一时冲动。',
+  '你有多自律，就有多自由。',
+  '好身材是穿得最少的时候，最自信的底气。',
+  '别在最该奋斗的年纪选择安逸。',
+  '运动完的畅快感，是刷手机给不了的。',
+  '每一个俯卧撑，都是在撑起更好的自己。',
+  '生活就像健身，越坚持越轻松。',
+  '今天流的汗，明天就会变成光。',
+  '不要低估日复一日的坚持，时间会给出答案。',
+  '你与更好的自己，只差一个开始的勇气。',
+  '健身房里没有捷径，只有铁与汗。',
+  '把身体练好，是唯一不会亏本的投资。'
+];
+
+function renderQuote(){
+  var el=document.getElementById('daily-quote');
+  if(!el) return;
+  // 以日期为种子选一句，每天不同但当天不变
+  var seed=0;
+  for(var i=0;i<todayStr.length;i++) seed+=todayStr.charCodeAt(i);
+  var idx=seed%QUOTES.length;
+  el.textContent='&ldquo;'+QUOTES[idx]+'&rdquo;';
+  el.style.display='block';
+}
+
+// ===== 打卡 =====
+function renderCheckin(){
+  var rec=dayRec(todayStr);
+  var el=document.getElementById('exercise-list');
+  var html='', total=0, done=0;
+
+  EXERCISES.forEach(function(e){
+    var val=rec[e.id];
+    var isSet=typeof val==='number';
+    var t=targets[e.id]||e.target;
+    var pct=isSet?Math.min(100,Math.round(val/t*100)):0;
+    var doneClass=isSet&&pct>=100?'done':'';
+    if(isSet){ total++; if(pct>=100) done++; }
+
+    html+='<div class="exercise-item '+doneClass+'" data-id="'+e.id+'">'
+      +'<div class="icon">'+e.icon+'</div>'
+      +'<div class="info">'
+      +'<div class="name">'+e.name+' <span class="tip-icon" onclick="toggleTip(\''+e.id+'\',event)">指</span></div>'
+      +'<div class="target">目标 <span class="t-val">'+(targets[e.id]||e.target)+'</span> '+e.unit+'</div>'
+      +'<div class="progress-bar"><div class="fill" style="width:'+pct+'%"></div></div>'
+      +'<div class="tip-box" id="tip-'+e.id+'">'
+      +'<div class="tip-c"><strong>&#x26a0;&#xfe0f; 注意事项</strong><br>'+e.tip+'</div>'
+      +'<div class="tip-c"><strong>&#x1f3af; 动作要领</strong><br>'+e.guide+'</div>'
+      +'</div>'
+      +'</div>'
+      +'<div class="ctrl">'
+      +'<input type="number" min="0" value="'+(isSet?val:'')+'" placeholder="--" onchange="updateVal(\''+e.id+'\',this)" onfocus="this.select()">'
+      +'<span class="unit">'+e.unit+'</span>'
+      +'<span class="status">'+(isSet?'&#10003;':'')+'</span>'
+      +'</div>'
+      +'</div>';
+  });
+  el.innerHTML=html;
+
+  // 摘要
+  var sumEl=document.getElementById('daily-summary');
+  var totalMin=0;
+  EXERCISES.forEach(function(e){
+    var v=rec[e.id];
+    if(typeof v==='number'){
+      if(e.unit==='分钟') totalMin+=v;
+      if(e.unit==='次') totalMin+=Math.round(v/50);
+      if(e.unit==='秒') totalMin+=Math.round(v/60);
+    }
+  });
+  sumEl.innerHTML=''
+    +'<div class="stat green"><div class="val">'+done+'/'+EXERCISES.length+'</div><div class="lbl">已完成</div></div>'
+    +'<div class="stat"><div class="val">'+Math.round(done/EXERCISES.length*100)+'%</div><div class="lbl">完成率</div></div>'
+    +'<div class="stat orange"><div class="val">'+totalMin+'</div><div class="lbl">运动量(分钟)</div></div>'
+    +'<div class="stat"><div class="val">'+Object.keys(rec).length+'</div><div class="lbl">记录项目</div></div>';
+
+  updateStreak();
+  renderTodayDate();
+  renderUserBar();
+  renderQuote();
+}
+
+function toggleTip(id,e){
+  if(e) e.stopPropagation();
+  var box=document.getElementById('tip-'+id);
+  if(!box) return;
+  // 关闭其他打开的 tip
+  document.querySelectorAll('.tip-box.show').forEach(function(b){
+    if(b.id!=='tip-'+id) b.classList.remove('show');
+  });
+  box.classList.toggle('show');
+}
+
+// 点击页面空白处关闭所有 tip
+document.addEventListener('click',function(){
+  document.querySelectorAll('.tip-box.show').forEach(function(b){b.classList.remove('show');});
+});
+
+function updateVal(id,inp){
+  var v=parseInt(inp.value,10);
+  var rec=dayRec(todayStr);
+  if(!isNaN(v)&&v>=0){ rec[id]=v; } else { delete rec[id]; inp.value=''; }
+  saveData();
+  renderCheckin();
+}
+
+function saveCheckin(){
+  var rec=dayRec(todayStr);
+  var count=0;
+  EXERCISES.forEach(function(e){ if(typeof rec[e.id]==='number') count++; });
+  saveData();
+  showToast('今日打卡已保存! '+count+'/'+EXERCISES.length+' 项已记录');
+  renderCheckin();
+  if(document.getElementById('page-stats').classList.contains('on')) renderStats();
+}
+
+function resetToday(){
+  if(!confirm('重置今天的所有记录？')) return;
+  records[todayStr]={};
+  saveData();
+  renderCheckin();
+  showToast('已重置');
+}
+
+// ===== 连续打卡 =====
+function calcStreak(){
+  var n=0, d=new Date();
+  var rec=dayRec(todayStr);
+  var todayHas=false;
+  EXERCISES.forEach(function(e){ if(typeof rec[e.id]==='number') todayHas=true; });
+  if(!todayHas) d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);
+
+  while(true){
+    var s=dateStr(d);
+    var r=records[s];
+    var has=false;
+    if(r){ EXERCISES.forEach(function(e){ if(typeof r[e.id]==='number') has=true; }); }
+    if(!has) break;
+    n++;
+    d.setDate(d.getDate()-1);
+  }
+  if(todayHas && n===0) n=1;
+  return n;
+}
+
+function updateStreak(){
+  var n=calcStreak();
+  document.getElementById('streak-num').textContent=n;
+}
+
+function renderTodayDate(){
+  document.getElementById('today-display').textContent=fmtDateCN(todayStr)+' '+weekDayCN(new Date());
+}
+
+// ===== 统计 =====
+function switchPeriod(p,btn){
+  document.querySelectorAll('.stat-period button').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on'); renderStats();
+}
+
+function renderStats(){
+  var range=getPeriodRange(currentPeriod);
+  var s=range.start, e=range.end;
+  document.getElementById('range-label').innerHTML='<strong>'+formatRange(s,e)+'</strong>';
+
+  var dates=[];
+  var d=new Date(s);
+  while(d<=e){ dates.push(dateStr(d)); d.setDate(d.getDate()+1); }
+  renderOverview(dates);
+  renderChart(dates);
+  renderRank(dates);
+}
+
+var currentPeriod='week';
+
+function getPeriodRange(p){
+  var d=new Date();
+  switch(p){
+    case 'week': return {start:getWeekStart(d), end:getWeekEnd(d)};
+    case 'month': return {start:getMonthStart(d), end:getMonthEnd(d)};
+    case 'quarter': return {start:getQuarterStart(d), end:getQuarterEnd(d)};
+    case 'year': return {start:getYearStart(d), end:getYearEnd(d)};
+  }
+}
+
+function renderOverview(dates){
+  var totalDays=dates.length, activeDays=0, totalEx=0, totalMin=0;
+  var exCount={};
+
+  dates.forEach(function(ds){
+    var r=records[ds]; if(!r) return;
+    var dayActive=false;
+    EXERCISES.forEach(function(e){
+      var v=r[e.id];
+      if(typeof v==='number'){
+        dayActive=true; totalEx++;
+        if(!exCount[e.id]) exCount[e.id]=0;
+        exCount[e.id]+=v;
+        if(e.unit==='分钟') totalMin+=v;
+        if(e.unit==='次') totalMin+=Math.round(v/50);
+        if(e.unit==='秒') totalMin+=Math.round(v/60);
+      }
+    });
+    if(dayActive) activeDays++;
+  });
+
+  var rate=totalDays?Math.round(activeDays/totalDays*100):0;
+  var avg=activeDays?Math.round(totalEx/activeDays):0;
+
+  document.getElementById('stat-overview').innerHTML=''
+    +'<div class="stat-card green"><div class="num">'+activeDays+'/'+totalDays+'</div><div class="lbl">打卡天数</div></div>'
+    +'<div class="stat-card gold"><div class="num">'+rate+'%</div><div class="lbl">出勤率</div></div>'
+    +'<div class="stat-card"><div class="num">'+totalMin+'</div><div class="lbl">总运动(分钟)</div></div>'
+    +'<div class="stat-card pink"><div class="num">'+avg+'</div><div class="lbl">日均项目数</div></div>';
+}
+
+function renderChart(dates){
+  var area=document.getElementById('stat-chart-area');
+
+  if(currentPeriod==='week'){
+    var s=getWeekStart(new Date()), e=getWeekEnd(new Date());
+    var days=[];
+    var d=new Date(s);
+    while(d<=e){ days.push({date:dateStr(d),dow:d.getDay()}); d.setDate(d.getDate()+1); }
+
+    var maxVal=1, dayVals=[];
+    days.forEach(function(day){
+      var r=records[day.date], total=0;
+      if(r){ EXERCISES.forEach(function(ex){ if(typeof r[ex.id]==='number') total+=r[ex.id]; }); }
+      dayVals.push(total);
+      if(total>maxVal) maxVal=total;
+    });
+
+    var dowNames=['一','二','三','四','五','六','日'];
+    var bars=dayVals.map(function(v,i){
+      var pct=maxVal?Math.round(v/maxVal*100):0;
+      var isT=isToday(days[i].date);
+      return '<div class="chart-bar"><div class="col'+(v>0?' green':'')+'" style="height:'+Math.max(pct,4)+'%"></div><div class="lbl"'+(isT?' style="color:#58a6ff"':'')+'>'+(v||'-')+'</div><div class="lbl">周'+dowNames[i]+'</div></div>';
+    }).join('');
+    area.innerHTML='<div style="font-size:13px;color:#8b949e;margin-bottom:4px;font-weight:600">每日运动量趋势</div><div class="chart">'+bars+'</div>';
+  }
+  else if(currentPeriod==='month'||currentPeriod==='quarter'){
+    renderCalendar(dates,area);
+  }
+  else if(currentPeriod==='year'){
+    renderYearChart(area);
+  }
+}
+
+function renderCalendar(dates,area){
+  var months={};
+  dates.forEach(function(ds){
+    var m=ds.slice(0,7); if(!months[m]) months[m]=[]; months[m].push(ds);
+  });
+
+  var calHtml='';
+  Object.keys(months).sort().forEach(function(m){
+    var mDates=months[m];
+    var firstDay=new Date(mDates[0]);
+    var startDow=firstDay.getDay();
+    var cnStartDow=startDow===0?6:startDow-1;
+
+    calHtml+='<div style="font-size:12px;color:#8b949e;margin:12px 0 4px">'+parseInt(m.split('-')[1])+'月</div>';
+    calHtml+='<div class="weekday-labels"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="cal-grid">';
+    for(var i=0;i<cnStartDow;i++) calHtml+='<div class="cal-day" style="background:transparent;border:none"></div>';
+
+    mDates.forEach(function(ds){
+      var r=records[ds], has=false, total=0;
+      if(r){ EXERCISES.forEach(function(ex){ if(typeof r[ex.id]==='number'){ has=true; total+=r[ex.id]; } }); }
+      var level=0;
+      if(has&&total>0){
+        if(total>500) level=4;
+        else if(total>200) level=3;
+        else if(total>100) level=2;
+        else level=1;
+      }
+      var cls='cal-day';
+      if(isToday(ds)) cls+=' today';
+      cls+=' l'+level;
+      var dayNum=parseInt(ds.split('-')[2],10);
+      calHtml+='<div class="'+cls+'"><span class="d">'+dayNum+'</span>'+(level>0?'<span class="m">✓</span>':'')+'</div>';
+    });
+    calHtml+='</div>';
+  });
+  area.innerHTML=calHtml;
+}
+
+function renderYearChart(area){
+  var monthly=[];
+  for(var m=0;m<12;m++) monthly.push({month:m+1,total:0,days:0});
+
+  var allDates=[];
+  var d=new Date(getYearStart(new Date())), e=getYearEnd(new Date());
+  while(d<=e){ allDates.push(dateStr(d)); d.setDate(d.getDate()+1); }
+
+  allDates.forEach(function(ds){
+    var m=parseInt(ds.split('-')[1],10)-1;
+    var r=records[ds];
+    if(!r) return;
+    var dayTotal=0, dayActive=false;
+    EXERCISES.forEach(function(ex){
+      if(typeof r[ex.id]==='number'){ dayTotal+=r[ex.id]; dayActive=true; }
+    });
+    if(dayActive){ monthly[m].total+=dayTotal; monthly[m].days++; }
+  });
+
+  var maxTotal=1;
+  monthly.forEach(function(m){ if(m.total>maxTotal) maxTotal=m.total; });
+
+  var bars=monthly.map(function(m){
+    var pct=maxTotal?Math.round(m.total/maxTotal*100):0;
+    return '<div class="chart-bar"><div class="col'+(m.total>0?' green':'')+'" style="height:'+Math.max(pct,4)+'%"></div><div class="lbl">'+m.month+'月</div><div class="lbl">'+(m.days||'-')+'天</div></div>';
+  }).join('');
+
+  var totalDays=0;
+  monthly.forEach(function(m){ totalDays+=m.days; });
+
+  var yearSummary='<div class="year-grid">';
+  monthly.forEach(function(m){
+    yearSummary+='<div class="year-month"><div class="mn">'+m.month+'月</div><div class="mv">'+m.days+'</div><div class="ml">打卡天数</div></div>';
+  });
+  yearSummary+='</div>';
+
+  area.innerHTML='<div style="font-size:13px;color:#8b949e;margin-bottom:12px;font-weight:600">月度打卡天数</div>'+yearSummary
+    +'<div style="font-size:13px;color:#8b949e;margin:16px 0 4px;font-weight:600">月度运动量趋势</div><div class="chart">'+bars+'</div>'
+    +'<div style="font-size:13px;color:#8b949e;margin-top:12px;text-align:center">全年出勤 '+totalDays+' 天</div>';
+}
+
+function renderRank(dates){
+  var exCount={};
+  EXERCISES.forEach(function(e){ exCount[e.id]={total:0,days:0}; });
+
+  dates.forEach(function(ds){
+    var r=records[ds]; if(!r) return;
+    EXERCISES.forEach(function(e){ if(typeof r[e.id]==='number'){ exCount[e.id].total+=r[e.id]; exCount[e.id].days++; } });
+  });
+
+  var sorted=EXERCISES.slice().sort(function(a,b){
+    return (exCount[b.id]?exCount[b.id].total:0)-(exCount[a.id]?exCount[a.id].total:0);
+  });
+
+  var medals=['&#x1f947;','&#x1f948;','&#x1f949;'];
+  var html=sorted.map(function(e,i){
+    var d=exCount[e.id];
+    var total=d?d.total:0;
+    var days=d?d.days:0;
+    var display=total, unit=e.unit;
+    if(e.unit==='秒'&&total>60){ display=Math.round(total/60*10)/10; unit='分钟'; }
+    var pos=i<3?'<span class="pos gold">'+medals[i]+'</span>':'<span class="pos">'+(i+1)+'</span>';
+    return '<div class="rank-item">'+pos+'<span class="name">'+e.icon+' '+e.name+'</span><span class="val">'+display+' '+unit+'</span><span style="font-size:11px;color:#484f58">'+days+'天</span></div>';
+  }).join('');
+  document.getElementById('rank-list').innerHTML=html;
+}
+
+// ===== PDF 导出 =====
+function exportPDF(){
+  var btn=event&&event.target?event.target:document.querySelector('.export-bar .primary');
+  var origText=btn.textContent;
+  btn.textContent='生成中...';
+  btn.disabled=true;
+
+  // 检查库是否加载
+  if(typeof jspdf==='undefined'&&typeof window.jspdf==='undefined'){
+    btn.textContent='库加载中，请重试';
+    setTimeout(function(){btn.textContent=origText;btn.disabled=false;},2000);
+    loadPDFLibs();
+    return;
+  }
+
+  var jsPDF=window.jspdf ? window.jspdf.jsPDF : jspdf;
+
+  // 获取当前统计面板
+  var panel=document.getElementById('page-stats');
+
+  html2canvas(panel,{
+    backgroundColor:'#0d1117',
+    scale:2,
+    useCORS:true,
+    logging:false,
+    windowWidth:panel.scrollWidth,
+    windowHeight:panel.scrollHeight
+  }).then(function(canvas){
+    var imgData=canvas.toDataURL('image/png');
+    var imgWidth=190; // mm (A4 width ~210mm, margins 10mm each side)
+    var pageHeight=295; // mm (A4 height ~297mm)
+    var imgHeight=canvas.height*imgWidth/canvas.width;
+    var pdf=new jsPDF('p','mm','a4');
+
+    var title='健身报告';
+    var name=userData&&userData.name?userData.name:'';
+    var period=document.querySelector('#range-label')?document.querySelector('#range-label').textContent.trim():'';
+    var todayCN=fmtDateCN(todayStr);
+
+    // 标题页眉
+    pdf.setFontSize(20);
+    pdf.setTextColor(88,166,255);
+    pdf.text(title,105,25,{align:'center'});
+
+    pdf.setFontSize(10);
+    pdf.setTextColor(139,148,158);
+    if(name) pdf.text('用户：'+name,105,33,{align:'center'});
+    pdf.text('周期：'+period,105,39,{align:'center'});
+    pdf.text('导出日期：'+todayCN,105,45,{align:'center'});
+
+    // 分隔线
+    pdf.setDrawColor(48,54,61);
+    pdf.line(15,51,195,51);
+
+    // 嵌入截图
+    var yPos=58;
+    if(imgHeight+20>pageHeight-yPos){
+      // 多页
+      var remaining=imgHeight;
+      var srcY=0;
+      while(remaining>0){
+        var pageImgH=pageHeight-yPos-10;
+        var srcH=pageImgH*canvas.width/imgWidth;
+        if(srcH>remaining) srcH=remaining;
+
+        var pageCanvas=document.createElement('canvas');
+        pageCanvas.width=canvas.width;
+        pageCanvas.height=srcH;
+        var ctx=pageCanvas.getContext('2d');
+        ctx.drawImage(canvas,0,srcY,canvas.width,srcH,0,0,canvas.width,srcH);
+        var pageImg=pageCanvas.toDataURL('image/png');
+        var actualH=srcH*imgWidth/canvas.width;
+
+        pdf.addImage(pageImg,'PNG',10,yPos,imgWidth,actualH);
+        remaining-=srcH;
+        srcY+=srcH;
+
+        if(remaining>0){
+          pdf.addPage();
+          yPos=15;
+        }
+      }
+    } else {
+      pdf.addImage(imgData,'PNG',10,yPos,imgWidth,imgHeight);
+    }
+
+    // 页脚
+    var totalPages=pdf.internal.getNumberOfPages();
+    for(var i=1;i<=totalPages;i++){
+      pdf.setPage(i);
+      pdf.setFontSize(8);
+      pdf.setTextColor(72,79,88);
+      pdf.text('CP-Fitness  ·  第 '+i+' / '+totalPages+' 页',105,290,{align:'center'});
+    }
+
+    var filename='健身报告_'+(name?name+'_':'')+todayStr+'.pdf';
+    pdf.save(filename);
+    btn.textContent=origText;
+    btn.disabled=false;
+  }).catch(function(err){
+    btn.textContent=origText;
+    btn.disabled=false;
+    showToast('PDF生成失败：'+err.message,true);
+  });
+}
+
+function loadPDFLibs(){
+  // 尝试重新加载库
+  if(!document.querySelector('script[src*=\"jspdf\"]')){
+    var s1=document.createElement('script');
+    s1.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s1.async=true;
+    document.head.appendChild(s1);
+  }
+  if(!document.querySelector('script[src*=\"html2canvas\"]')){
+    var s2=document.createElement('script');
+    s2.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s2.async=true;
+    document.head.appendChild(s2);
+  }
+}
+
+// ===== 设置目标 =====
+function toggleSettings(){
+  var html='<div class="modal-overlay" onclick="if(event.target===this)closeModal()">'
+    +'<div class="modal-box" onclick="event.stopPropagation()">'
+    +'<h2>设置目标</h2>'
+    +'<div class="sub">调整每项运动的每日目标值</div>';
+
+  EXERCISES.forEach(function(e){
+    var t=targets[e.id]||e.target;
+    html+='<div style="display:flex;align-items:center;gap:10px;margin-top:10px">'
+      +'<span style="font-size:16px;width:28px">'+e.icon+'</span>'
+      +'<span style="flex:1;font-size:14px;color:#e6edf3">'+e.name+'</span>'
+      +'<input type="number" min="1" value="'+t+'" style="width:68px;padding:6px;border:1px solid #30363d;border-radius:6px;background:#0d1117;color:#e6edf3;font-size:14px;text-align:center;outline:none" data-id="'+e.id+'">'
+      +'<span style="color:#8b949e;font-size:12px;min-width:24px">'+e.unit+'</span>'
+      +'</div>';
+  });
+
+  html+='<div class="modal-actions"><button class="primary" onclick="saveTargetSettings()">保存</button><button class="secondary" onclick="closeModal()">取消</button></div>'
+    +'</div></div>';
+
+  var div=document.createElement('div'); div.innerHTML=html; div.id='modal';
+  document.body.appendChild(div);
+}
+
+function saveTargetSettings(){
+  document.querySelectorAll('#modal input[data-id]').forEach(function(inp){
+    var id=inp.dataset.id, v=parseInt(inp.value,10);
+    if(!isNaN(v)&&v>0) targets[id]=v;
+  });
+  saveTargets();
+  closeModal();
+  renderCheckin();
+  showToast('目标已更新');
+}
+
+// ===== Tab 切换 =====
+function switchMainTab(t,btn){
+  document.querySelectorAll('.tabs button').forEach(function(b){b.classList.remove('on');});
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
+  btn.classList.add('on');
+  document.getElementById('page-'+t).classList.add('on');
+  if(t==='stats') renderStats();
+}
+
+// ===== Toast =====
+function showToast(msg,isErr){
+  var el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast'+(isErr?' err':'')+' on';
+  clearTimeout(el._t);
+  el._t=setTimeout(function(){el.classList.remove('on');},2200);
+}
+
+// ===== 辅助 =====
+function isToday(s){ return s===todayStr; }
+
+// ===== 初始化 =====
+loadData();
+initTargets();
+renderCheckin();
+if(!userData||!userData.name) showLoginModal();
+</script>
+</body>
+</html>
